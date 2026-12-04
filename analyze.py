@@ -67,15 +67,21 @@ with (OUT / "per-class.csv").open("w") as f:
                     pred = np.array(run["test"]["predictions"])
                     values.append(float(np.mean(pred[target == label] == label)))
                 writer.writerow([shots, method, label, np.mean(values)])
-run = next(r for r in runs if r["shots"] == 5 and r["seed"] == 0 and r["method"] == "anchored")
-chosen = set(run["selected"])
-canvas = Image.new("RGB", (10*96, 5*118), "white")
-draw = ImageDraw.Draw(canvas)
-for row, label in enumerate((0, 8, 20, 50, 90)):
-    for column in range(10):
-        index = label*10 + column
-        with Image.open(ROOT / "pool" / f"{index:04d}.png") as image:
-            canvas.paste(image.resize((92, 92)), (column*96, row*118))
-        draw.text((column*96, row*118+94), f"{index}: {'chosen' if index in chosen else 'rejected'}", fill="black")
-canvas.save(OUT / "selection.png")
+example_classes = (0, 8, 20, 50, 90)
+image_paths = [ROOT / "pool" / f"{label*10 + column:04d}.png"
+               for label in example_classes for column in range(10)]
+if all(path.is_file() for path in image_paths):
+    run = next(r for r in runs if r["shots"] == 5 and r["seed"] == 0 and r["method"] == "anchored")
+    chosen = set(run["selected"])
+    canvas = Image.new("RGB", (10*96, 5*118), "white")
+    draw = ImageDraw.Draw(canvas)
+    for row, label in enumerate(example_classes):
+        for column in range(10):
+            index = label*10 + column
+            with Image.open(ROOT / "pool" / f"{index:04d}.png") as image:
+                canvas.paste(image.resize((92, 92)), (column*96, row*118))
+            draw.text((column*96, row*118+94), f"{index}: {'chosen' if index in chosen else 'rejected'}", fill="black")
+    canvas.save(OUT / "selection.png")
+else:
+    print("Skipping selection.png: the example images are not available in pool/.")
 print(json.dumps(rows, indent=2))
